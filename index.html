@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Додавання тексту до зображень</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Unbounded:wght@500;700;900&family=Playfair+Display:wght@700&family=Caveat:wght@700&family=Pacifico&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F2EF; --fg:#0E0E10; --card:#FFFFFF; --soft:#E9E9E4; --line:#0E0E10; --mute:#4D4D55;
+  --y:#FFE600; --p:#FF3D81; --c:#19D3F3; --b:#2B3DFF; --g:#2BD66F;
+  --ok:#0B7A3E; --ok-bg:#D8F5E3; --bad:#B3261E; --bad-bg:#FFE0DD;
+  --shadow:6px 6px 0 var(--line);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E0E10; --fg:#F4F4F0; --card:#1A1A1F; --soft:#26262C; --line:#F4F4F0; --mute:#B4B4BC;
+    --ok:#6FE0A0; --ok-bg:#12301F; --bad:#FF9A92; --bad-bg:#3A1B18;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E0E10; --fg:#F4F4F0; --card:#1A1A1F; --soft:#26262C; --line:#F4F4F0; --mute:#B4B4BC;
+  --ok:#6FE0A0; --ok-bg:#12301F; --bad:#FF9A92; --bad-bg:#3A1B18;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 12px);scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.6 "Onest","Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:1000px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+h1,h2,h3{font-family:"Unbounded","Onest","Segoe UI",Arial,sans-serif;line-height:1.15;margin:0}
+h2{font-size:clamp(24px,4.4vw,38px);font-weight:900;letter-spacing:-.01em}
+h3{font-size:18px;font-weight:700;margin:26px 0 8px;font-family:"Onest",sans-serif;line-height:1.3}
+p{margin:0 0 12px}
+a{color:inherit}
+kbd{font:700 13px "Onest",sans-serif;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:0 6px;white-space:nowrap}
+mark{background:var(--y);color:#0E0E10;padding:0 .2em;border-radius:2px}
+.note{font-size:14px;color:var(--mute)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:4px solid var(--b);outline-offset:2px}
+
+/* top bar + hero */
+.top{background:#0E0E10;color:#F4F4F0}
+.topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0}
+.topbar .tag{font:700 14px "Onest",sans-serif;letter-spacing:.02em;color:#F4F4F0}
+.btn{font:800 15px "Onest","Segoe UI",Arial,sans-serif;background:var(--y);color:#0E0E10;border:2px solid var(--line);border-radius:10px;padding:10px 18px;cursor:pointer;box-shadow:3px 3px 0 var(--line)}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--line)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn:disabled{opacity:.5;cursor:default;transform:none;box-shadow:3px 3px 0 var(--line)}
+.btn.pink{background:var(--p);color:#0E0E10}
+.btn.blue{background:var(--b);color:#fff}
+.btn.cyan{background:var(--c);color:#0E0E10}
+.btn.sm{padding:6px 12px;font-size:14px;box-shadow:2px 2px 0 var(--line)}
+.top .btn{border-color:#F4F4F0;box-shadow:3px 3px 0 #F4F4F0}
+.hero{padding:10px 0 34px}
+.hero h1{font-size:clamp(28px,6vw,58px);font-weight:900;letter-spacing:-.02em;max-width:14em}
+.hero p.lead{font-size:18px;color:#D9D9D4;max-width:34em;margin-top:14px}
+.hero3d{perspective:1000px;height:clamp(110px,20vw,190px);margin:22px 0 10px;display:flex;align-items:center;justify-content:flex-start}
+.hero3d .obj{width:min(100%,640px);height:100%}
+.who{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:18px 0 6px}
+.who label{font-weight:700}
+.who input{flex:1 1 260px;font:inherit;padding:10px 12px;border:2px solid #F4F4F0;border-radius:10px;background:#0E0E10;color:#F4F4F0}
+.timeline{display:grid;grid-template-columns:6fr 8fr 3fr 8fr 15fr 2fr;gap:6px;margin:18px 0 0;padding:0;list-style:none}
+.timeline li a{display:block;height:100%;text-decoration:none;color:#0E0E10;border:2px solid #F4F4F0;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.3}
+.timeline li:nth-child(1) a{background:var(--y)}.timeline li:nth-child(2) a{background:var(--p)}.timeline li:nth-child(3) a{background:var(--c)}.timeline li:nth-child(4) a{background:var(--g)}.timeline li:nth-child(5) a{background:#fff}.timeline li:nth-child(6) a{background:#bbb}
+.timeline b{display:block;font-size:14px}
+@media (max-width:760px){.timeline{grid-template-columns:1fr 1fr}}
+
+/* sections */
+section{padding:56px 0 8px}
+.shead{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.snum{font:900 clamp(40px,8vw,72px)/0.9 "Unbounded",sans-serif;-webkit-text-stroke:3px var(--fg);color:transparent}
+.pts{display:inline-block;font:800 14px "Onest",sans-serif;background:var(--y);color:#0E0E10;border:2px solid var(--line);border-radius:999px;padding:1px 12px;white-space:nowrap;vertical-align:middle}
+.lede{font-size:18px;max-width:40em}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:clamp(14px,3vw,22px)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
+.tool{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.tool b{display:block;margin-bottom:2px}
+.tool:nth-child(4n+1){background:var(--y);color:#0E0E10}.tool:nth-child(4n+2){background:var(--c);color:#0E0E10}.tool:nth-child(4n+3){background:var(--p);color:#0E0E10}.tool:nth-child(4n){background:var(--g);color:#0E0E10}
+.rules{counter-reset:r;list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}
+.rules li{counter-increment:r;display:flex;gap:14px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px}
+.rules li::before{content:counter(r);font:900 26px/1 "Unbounded",sans-serif;color:var(--p);min-width:1ch}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
+.spec{border:2px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px}
+.spec .w{font-size:30px;line-height:1.15;margin-bottom:6px;overflow-wrap:anywhere}
+.spec .t{font-weight:700;font-size:14px}
+.spec .u{font-size:13px;color:var(--mute)}
+
+/* lab */
+.lab{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.lab{grid-template-columns:1fr}}
+.labOut{position:relative;height:250px;border:2px solid var(--line);border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#222}
+.labOut svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.labOut .txt{position:relative;text-align:center;padding:0 12px;line-height:1.1;overflow-wrap:anywhere;max-width:100%}
+.labOut svg.cv{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:grid;gap:10px}
+.ctl .row{display:grid;grid-template-columns:7.5em 1fr 3em;gap:8px;align-items:center}
+.ctl .row.wide{grid-template-columns:7.5em 1fr}
+.ctl label{font-weight:700;font-size:14px}
+.ctl select,.ctl input[type=text]{font:inherit;padding:7px 9px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);min-width:0;width:100%}
+.ctl input[type=range]{width:100%;accent-color:var(--b)}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:700 13px "Onest",sans-serif;padding:5px 10px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--b);color:#fff}
+.sw{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{outline:4px solid var(--b);outline-offset:2px}
+.canvaName{margin-top:10px;font-size:14px;padding:8px 12px;border-left:6px solid var(--p);background:var(--soft);border-radius:0 8px 8px 0}
+
+/* contrast */
+.ctr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.ctr{grid-template-columns:1fr}}
+.ctrOut{border:2px solid var(--line);border-radius:12px;padding:22px 18px;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:6px;transition:background .2s,color .2s}
+@media (prefers-reduced-motion:reduce){.ctrOut{transition:none}}
+.ctrOut .big{font:900 clamp(26px,5vw,40px)/1.1 "Unbounded",sans-serif}
+.ctrOut .small{font-size:14px}
+.ratio{font:900 36px "Unbounded",sans-serif;margin:0}
+.verdict{display:inline-block;font-weight:800;border:2px solid var(--line);border-radius:10px;padding:4px 12px;margin:4px 0 8px}
+.verdict.bad{background:var(--bad-bg);color:var(--bad)}.verdict.mid{background:#FFF1B8;color:#6A5300}.verdict.good{background:var(--ok-bg);color:var(--ok)}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.msg{min-height:1.6em;margin:10px 0 0;font-weight:700}
+
+/* 3D */
+.stage3{perspective:900px;height:220px;border:2px solid var(--line);border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;overflow:hidden}
+.stage3:active{cursor:grabbing}
+.obj{position:relative;transform-style:preserve-3d}
+.l3{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Unbounded","Onest",sans-serif;font-weight:900;white-space:nowrap;line-height:1}
+@keyframes sway{0%{transform:rotateY(-26deg) rotateX(10deg)}50%{transform:rotateY(26deg) rotateX(-6deg)}100%{transform:rotateY(-26deg) rotateX(10deg)}}
+.hero3d .obj{animation:sway 7s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.hero3d .obj{animation:none;transform:rotateY(-20deg) rotateX(8deg)}}
+
+/* poster find errors */
+.poster svg{width:100%;height:auto;display:block;border:2px solid var(--line);border-radius:12px;background:#fff}
+.poster .hot{fill:transparent;stroke:transparent;stroke-width:3;cursor:pointer}
+.poster .hot:hover,.poster .hot:focus-visible{stroke:var(--b);stroke-dasharray:6 4}
+.poster .hot.found{stroke:#FF3D81;stroke-dasharray:none;fill:rgba(255,61,129,.12);cursor:default}
+.found-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.found-list li{border:2px solid var(--line);border-radius:10px;background:var(--ok-bg);color:var(--fg);padding:8px 12px}
+.found-list li b{color:var(--ok)}
+.counter{font:900 22px "Unbounded",sans-serif}
+
+/* tasks */
+.steps{list-style:none;margin:0;padding:0}
+.steps li{margin:0 0 6px}
+.steps label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:8px 10px;border:2px solid transparent;border-radius:10px}
+.steps label:hover{border-color:var(--line)}
+.steps input{margin-top:4px;accent-color:var(--b);width:20px;height:20px;flex:none}
+.steps input:checked+span{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.group{font-weight:900;margin:22px 0 4px;font-family:"Unbounded",sans-serif;font-size:15px}
+.progress{display:flex;align-items:center;gap:12px;margin:12px 0 4px;font-weight:700}
+.bar{flex:1;height:14px;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.bar i{display:block;height:100%;width:0;background:var(--p);transition:width .25s}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+.sample{display:grid;grid-template-columns:minmax(0,280px) 1fr;gap:18px;align-items:start;margin:12px 0}
+@media (max-width:660px){.sample{grid-template-columns:1fr}}
+.sample svg{width:100%;height:auto;display:block;border:2px solid var(--line);border-radius:12px;background:#fff}
+details.hint{margin:12px 0;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+details.hint summary{cursor:pointer;padding:10px 14px;font-weight:800}
+details.hint div{padding:0 14px 12px}
+.crit .steps label{background:var(--soft);margin-bottom:4px}
+.bonus li{margin-bottom:8px}
+
+/* summary */
+.sum{border:3px solid var(--line);border-radius:16px;background:var(--y);color:#0E0E10;padding:20px 22px;box-shadow:var(--shadow)}
+.sum h3{margin:0;font-family:"Unbounded",sans-serif;font-size:20px}
+.sum dl{display:grid;grid-template-columns:1fr auto;gap:6px 18px;margin:14px 0}
+.sum dd{margin:0;font-weight:800;text-align:right}
+.sum .total{font:900 30px "Unbounded",sans-serif}
+.sum .small{font-size:14px;margin:6px 0 0}
+footer{margin:60px 0 30px;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bgSky" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="gsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B7DDD"/><stop offset="1" stop-color="#BFE3FF"/></linearGradient></defs>
+    <rect width="400" height="250" fill="url(#gsky)"/><circle cx="330" cy="50" r="30" fill="#FFE27A"/>
+    <ellipse cx="90" cy="70" rx="46" ry="16" fill="#fff" opacity=".9"/><ellipse cx="120" cy="60" rx="30" ry="14" fill="#fff" opacity=".9"/>
+  </symbol>
+  <symbol id="bgWinter" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+    <rect width="400" height="250" fill="#BFE3FF"/><rect y="175" width="400" height="75" fill="#F4F8FB"/>
+    <rect x="50" y="120" width="104" height="80" fill="#E8D7B5"/><polygon points="38,122 102,70 166,122" fill="#C0392B"/><rect x="88" y="152" width="24" height="48" fill="#7A4B25"/>
+    <polygon points="268,110 300,150 236,150" fill="#2E7D4F"/><polygon points="268,134 308,176 228,176" fill="#2A7048"/><polygon points="268,158 316,204 220,204" fill="#256340"/>
+    <circle cx="352" cy="205" r="24" fill="#fff" stroke="#9AA6B8" stroke-width="2"/><circle cx="352" cy="170" r="17" fill="#fff" stroke="#9AA6B8" stroke-width="2"/>
+  </symbol>
+  <symbol id="bgBusy" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+    <rect width="400" height="250" fill="#FFE600"/>
+    <g><circle cx="40" cy="40" r="34" fill="#FF3D81"/><circle cx="130" cy="90" r="40" fill="#19D3F3"/><circle cx="230" cy="40" r="30" fill="#2B3DFF"/><circle cx="330" cy="100" r="44" fill="#2BD66F"/><circle cx="60" cy="170" r="42" fill="#2B3DFF"/><circle cx="170" cy="200" r="34" fill="#FF3D81"/><circle cx="280" cy="190" r="40" fill="#19D3F3"/><circle cx="370" cy="220" r="30" fill="#FF3D81"/></g>
+  </symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <div class="topbar">
+      <span class="tag">Тема 4. Графічні зображення · урок 24</span>
+      <button type="button" class="btn" id="clearTop">Очистити</button>
+    </div>
+    <div class="hero">
+      <h1>Додавання тексту до зображень</h1>
+      <div class="hero3d" aria-hidden="true"><div class="obj" id="heroObj"></div></div>
+      <p class="lead">Дізнаємося, як додати текст до малюнка в Canva й зробити його читабельним. Є лабораторія ефектів, 3D-текст, гра на помилки й два творчі завдання. Усього 12 балів.</p>
+      <div class="who">
+        <label for="name">Твоє прізвище та ім’я</label>
+        <input id="name" type="text" autocomplete="off" placeholder="Наприклад, Коваленко Олена">
+      </div>
+      <ol class="timeline" aria-label="План уроку">
+        <li><a href="#theory"><b>Теорія</b>6 хв</a></li>
+        <li><a href="#labs"><b>Лабораторії</b>8 хв</a></li>
+        <li><a href="#errors"><b>Помилки</b>3 хв</a></li>
+        <li><a href="#z1"><b>Постер</b>8 хв</a></li>
+        <li><a href="#z2"><b>Новорічна листівка</b>15 хв</a></li>
+        <li><a href="#sum"><b>Підсумок</b>2 хв</a></li>
+      </ol>
+      <p class="note" style="color:#B8B8B0;margin-top:10px">Разом 42 хвилини плюс 3 хвилини інструктажу з БЖД на початку.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- THEORY -->
+  <section id="theory">
+    <div class="shead"><span class="snum">01</span><h2>Теорія</h2></div>
+    <p class="lede">Текст у Canva — це окремий <mark>елемент</mark>, який лежить у власному шарі над зображенням. Його можна переміщувати, обертати, змінювати за розміром, групувати й оформлювати ефектами, не чіпаючи самої картинки.</p>
+
+    <h3>Як додати текст</h3>
+    <p>На бічній панелі відкрий <b>Text</b> і вибери <b>Add a heading</b> (заголовок), <b>Add a subheading</b> (підзаголовок) або <b>Add a little bit of body text</b> (звичайний текст). Швидше: натисни клавішу <kbd>T</kbd> (англійська розкладка). Двічі клацни на написі, щоб змінити слова.</p>
+
+    <h3>Панель форматування тексту</h3>
+    <p>Коли текст виділено, над полотном з’являються інструменти:</p>
+    <div class="tools">
+      <div class="tool"><b>Font</b>Шрифт</div>
+      <div class="tool"><b>Font size</b>Розмір шрифту</div>
+      <div class="tool"><b>Text color</b>Колір тексту</div>
+      <div class="tool"><b>B, I, U</b>Жирний, курсив, підкреслений</div>
+      <div class="tool"><b>aA</b>Малі або великі літери</div>
+      <div class="tool"><b>Alignment</b>Вирівнювання: ліворуч, по центру, праворуч</div>
+      <div class="tool"><b>Spacing</b>Відстань між літерами (Letter spacing) і між рядками (Line spacing)</div>
+      <div class="tool"><b>Effects</b>Ефекти: Drop, Glow, Echo, Outline, Background, Splice, Hollow, Glitch, Neon, Curve</div>
+    </div>
+
+    <h3>Шрифти бувають різні</h3>
+    <div class="specs">
+      <div class="spec"><div class="w" style="font-family:'Playfair Display',serif;font-weight:700">Новий рік</div><div class="t">З засічками</div><div class="u">Урочисті тексти, запрошення</div></div>
+      <div class="spec"><div class="w" style="font-family:'Onest',sans-serif;font-weight:700">Новий рік</div><div class="t">Рублений (без засічок)</div><div class="u">Основний текст, підписи</div></div>
+      <div class="spec"><div class="w" style="font-family:'Unbounded',sans-serif;font-weight:900">Новий рік</div><div class="t">Акцидентний</div><div class="u">Великі заголовки на плакатах</div></div>
+      <div class="spec"><div class="w" style="font-family:'Oswald',sans-serif;font-weight:700">Новий рік</div><div class="t">Вузький</div><div class="u">Довгі слова в малому місці</div></div>
+      <div class="spec"><div class="w" style="font-family:'Caveat',cursive;font-weight:700;font-size:36px">Новий рік</div><div class="t">Рукописний</div><div class="u">Підписи, побажання</div></div>
+      <div class="spec"><div class="w" style="font-family:'Pacifico',cursive">Новий рік</div><div class="t">Декоративний</div><div class="u">Короткі святкові написи</div></div>
+    </div>
+
+    <h3>Чотири правила гарного тексту</h3>
+    <ol class="rules">
+      <li><div><b>Контраст.</b> Текст має чітко відрізнятися від тла: світлий на темному або темний на світлому. Поганий контраст — головна причина нечитабельних плакатів.</div></li>
+      <li><div><b>Не більше двох шрифтів.</b> Один для заголовка, інший для решти. Три й більше шрифтів перетворюють плакат на хаос.</div></li>
+      <li><div><b>Ієрархія.</b> Заголовок найбільший, підзаголовок менший, дрібний текст найменший, але все ще читабельний.</div></li>
+      <li><div><b>Вирівнювання й поля.</b> Тримай один спосіб вирівнювання й не притискай текст до краю сторінки. Не клади текст на строкаті частини малюнка: краще використати підкладку, тінь чи контур.</div></li>
+    </ol>
+    <p class="note">Спочатку добирай шрифт, розмір, колір і місце, і лише потім питай себе, чи потрібен ефект. Тінь або контур допомагають, якщо колір тексту збігається з частиною тла.</p>
+  </section>
+
+  <!-- LABS -->
+  <section id="labs">
+    <div class="shead"><span class="snum">02</span><h2>Лабораторії</h2></div>
+    <p class="lede">Три швидкі експерименти. Нічого не зберігається, тому крути, пробуй і дивись, що буде.</p>
+
+    <h3>А. Лабораторія тексту: ефекти й шрифти</h3>
+    <div class="card">
+      <div class="lab">
+        <div>
+          <div class="labOut" id="labOut">
+            <svg class="bg" id="labBg" aria-hidden="true"><use href="#bgSky"/></svg>
+            <div class="txt" id="labTxt">Новий рік</div>
+            <svg class="cv" id="labCv" viewBox="0 0 600 250" aria-hidden="true" style="display:none"></svg>
+          </div>
+          <div class="canvaName" id="labName" aria-live="polite"></div>
+        </div>
+        <div class="ctl">
+          <div class="row wide"><label for="labInput">Текст</label><input id="labInput" type="text" value="Новий рік" maxlength="24"></div>
+          <div class="row wide"><label for="labFont">Шрифт</label>
+            <select id="labFont"><option value="sans">Рублений (Onest)</option><option value="serif">З засічками (Playfair)</option><option value="display" selected>Акцидентний (Unbounded)</option><option value="cond">Вузький (Oswald)</option><option value="hand">Рукописний (Caveat)</option><option value="script">Декоративний (Pacifico)</option></select></div>
+          <div class="row"><label for="labSize">Розмір</label><input id="labSize" type="range" min="28" max="96" value="58"><output id="oSize">58</output></div>
+          <div class="row"><label for="labSp">Spacing</label><input id="labSp" type="range" min="0" max="20" value="0"><output id="oSp">0</output></div>
+          <div class="row"><label for="labCurve">Curve</label><input id="labCurve" type="range" min="0" max="100" value="60"><output id="oCurve">60</output></div>
+          <div class="row wide"><label>Ефект</label><div class="chips" id="labFx" role="group" aria-label="Ефект"></div></div>
+          <div class="row wide"><label>Колір тексту</label><div class="chips" id="labTc" role="group" aria-label="Колір тексту"></div></div>
+          <div class="row wide"><label>Колір ефекту</label><div class="chips" id="labEc" role="group" aria-label="Колір ефекту"></div></div>
+          <div class="row wide"><label>Тло</label><div class="chips" id="labBgc" role="group" aria-label="Тло"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Б. Контраст: чи читається текст?</h3>
+    <p>Обери колір тексту й колір тла. Програма порахує <b>відношення контрасту</b>. Для звичайного тексту добре, коли воно не менше <b>4,5</b>.</p>
+    <div class="card">
+      <div class="ctr">
+        <div>
+          <div class="ctrOut" id="ctrOut"><div class="big">Приходьте на свято!</div><div class="small">А це дрібний текст: початок о 14:00 в актовій залі.</div></div>
+        </div>
+        <div>
+          <p class="ratio" id="ctrRatio">—</p>
+          <div id="ctrVerdict" class="verdict mid">—</div>
+          <p style="margin-bottom:4px"><b>Колір тексту</b></p><div class="pal" id="ctrTc" role="group" aria-label="Колір тексту"></div>
+          <p style="margin-bottom:4px"><b>Колір тла</b></p><div class="pal" id="ctrBg" role="group" aria-label="Колір тла"></div>
+        </div>
+      </div>
+      <p style="margin-top:14px"><b>Завдання (1 бал).</b> Обери <b>жовте тло</b> й підбери колір тексту, щоб відношення контрасту було <b>не менше 4,5</b>. Натисни «Зарахувати».</p>
+      <button type="button" class="btn blue" id="ctrCheck">Зарахувати</button>
+      <p class="msg" id="ctrMsg" role="status"></p>
+    </div>
+
+    <h3>В. 3D-текст</h3>
+    <p>Об’ємний текст складається з багатьох копій слова, складених одна за одною вглиб. Потягни мишкою або пальцем по сцені, щоб обертати його. Повзунком зроби його товстішим.</p>
+    <div class="card">
+      <div class="lab">
+        <div class="stage3" id="stage3" aria-label="3D-текст: тягни, щоб обертати"><div class="obj" id="obj3"></div></div>
+        <div class="ctl">
+          <div class="row wide"><label for="w3">Слово</label><input id="w3" type="text" value="ТЕКСТ" maxlength="10"></div>
+          <div class="row"><label for="d3">Товщина</label><input id="d3" type="range" min="2" max="60" value="30"><output id="od3">30</output></div>
+          <div class="row wide"><label>Лицьова сторона</label><div class="chips" id="c3f" role="group" aria-label="Колір лицьової сторони"></div></div>
+          <div class="row wide"><label>Бічна сторона</label><div class="chips" id="c3s" role="group" aria-label="Колір бічної сторони"></div></div>
+          <div class="row wide"><label for="auto3">Обертання</label><span><input type="checkbox" id="auto3"> крутити сам</span></div>
+          <p class="note" style="margin:0">У Canva схожий об’ємний вигляд дають ефекти <b>Echo</b> і <b>Drop</b>, а також додатки, наприклад Extrude, якщо вони є в твоєму акаунті.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ERRORS -->
+  <section id="errors">
+    <div class="shead"><span class="snum">03</span><h2>Знайди 5 помилок <span class="pts">2 бали</span></h2></div>
+    <p class="lede">На плакаті з текстом є п’ять помилок. Клацай на місця, де вони, і читай пояснення.</p>
+    <div class="grid2">
+      <div class="poster">
+        <svg viewBox="0 0 480 320" role="group" aria-label="Плакат із помилками">
+          <rect width="480" height="320" fill="#FFF6BF"/>
+          <text x="240" y="62" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="40" fill="#FFE9A0">ШКІЛЬНЕ СВЯТО</text>
+          <g>
+            <rect x="30" y="86" width="420" height="82" fill="#2B3DFF"/>
+            <circle cx="70" cy="118" r="24" fill="#FF3D81"/><circle cx="130" cy="150" r="22" fill="#FFE600"/><circle cx="195" cy="108" r="26" fill="#2BD66F"/><circle cx="265" cy="146" r="22" fill="#FF3D81"/><circle cx="330" cy="112" r="26" fill="#19D3F3"/><circle cx="400" cy="148" r="22" fill="#FFE600"/>
+            <text x="240" y="138" text-anchor="middle" font-family="Onest,sans-serif" font-weight="700" font-size="26" fill="#fff">Приходьте всі!</text>
+          </g>
+          <text x="240" y="204" text-anchor="middle" font-family="Pacifico,cursive" font-size="22" fill="#111">15 грудня</text>
+          <text x="240" y="232" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="20" fill="#111">о 14:00</text>
+          <text x="240" y="262" text-anchor="middle" font-family="Playfair Display,serif" font-weight="700" font-size="22" fill="#111">Актова зала</text>
+          <text x="478" y="190" text-anchor="end" font-family="Onest,sans-serif" font-weight="700" font-size="14" fill="#111">Вхід вільний</text>
+          <text x="240" y="305" text-anchor="middle" font-family="Onest,sans-serif" font-size="7" fill="#444">Організатори: 6 клас, класний керівник, батьківський комітет.</text>
+          <rect class="hot" data-f="1" tabindex="0" role="button" aria-label="Верхній напис" x="40" y="22" width="400" height="52" rx="6"/>
+          <rect class="hot" data-f="4" tabindex="0" role="button" aria-label="Напис на кольорових колах" x="32" y="86" width="416" height="82" rx="6"/>
+          <rect class="hot" data-f="2" tabindex="0" role="button" aria-label="Три нижні рядки" x="120" y="186" width="240" height="86" rx="6"/>
+          <rect class="hot" data-f="5" tabindex="0" role="button" aria-label="Напис біля правого краю" x="380" y="172" width="98" height="26" rx="6"/>
+          <rect class="hot" data-f="3" tabindex="0" role="button" aria-label="Дрібний напис унизу" x="40" y="294" width="400" height="20" rx="6"/>
+        </svg>
+      </div>
+      <div>
+        <p class="counter" id="errCount">Знайдено 0 з 5</p>
+        <ul class="found-list" id="errList"></ul>
+        <p class="msg" id="errMsg" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TASK 1 -->
+  <section id="z1">
+    <div class="shead"><span class="snum">04</span><h2>Завдання 1. Постер-цитата <span class="pts">4 бали</span></h2></div>
+    <p class="lede">Створи в Canva квадратний постер з коротким девізом. Головне тут — чітка ієрархія тексту й добрий контраст.</p>
+    <div class="sample">
+      <svg viewBox="0 0 280 280" role="img" aria-label="Зразок: темний постер із великим жовтим заголовком, підзаголовком і дрібним написом">
+        <rect width="280" height="280" fill="#151A3A"/>
+        <text x="140" y="120" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="34" fill="#FFE600" stroke="#FF3D81" stroke-width="1.5" paint-order="stroke">МРІЙ.</text>
+        <text x="140" y="164" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="34" fill="#FFE600" stroke="#FF3D81" stroke-width="1.5" paint-order="stroke">РОБИ.</text>
+        <text x="140" y="208" text-anchor="middle" font-family="Onest,sans-serif" font-weight="500" font-size="16" fill="#fff">Маленькі кроки ведуть далеко</text>
+        <text x="140" y="252" text-anchor="middle" font-family="Onest,sans-serif" font-size="11" fill="#B9C0FF">6 клас · наш девіз</text>
+      </svg>
+      <div>
+        <p>Зразок. Девіз і кольори вигадай самі.</p>
+        <div class="progress"><span id="prog-z1">Виконано 0 з 10 кроків</span><div class="bar"><i id="bar-z1"></i></div></div>
+      </div>
+    </div>
+    <ul class="steps">
+      <li><label><input type="checkbox" data-step="z1"><span>Створи дизайн: <b>Create a design → Custom size</b>, <b>1080 × 1080 px</b>.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span>Клацни на порожню частину сторінки й через плитку кольору над полотном задай темний колір тла.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span><b>Заголовок.</b> Відкрий <b>Text → Add a heading</b> (або натисни <kbd>T</kbd>), впиши свій девіз. Збільш <b>Font size</b> приблизно до 120.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span><b>Підзаголовок.</b> Додай <b>Add a subheading</b> зі стислим поясненням. Розмір приблизно 50.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span><b>Дрібний текст.</b> Додай <b>Add a little bit of body text</b> унизу: клас, автор чи дата. Розмір приблизно 28.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span><b>Шрифти.</b> Для заголовка обери виразний шрифт, для решти — один простий рублений. Усього не більше двох шрифтів.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span><b>Колір.</b> Задай заголовку яскравий колір, решті тексту — світлий. Перевір контраст: усе має читатися з відстані.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span><b>Вирівнювання.</b> Вибери <b>Alignment → по центру</b> для всіх написів, а через <b>Position → Align</b> постав їх по центру сторінки. Залиши поля з усіх боків.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span><b>Ефект.</b> Виділи заголовок і натисни <b>Effects</b>. Спробуй <b>Drop</b>, <b>Glow</b> або <b>Outline</b> і залиш той, що краще відділяє текст від тла. Через <b>Spacing</b> можна трохи збільшити відстань між літерами.</span></label></li>
+      <li><label><input type="checkbox" data-step="z1"><span><b>Share → Download</b>, тип <b>PNG</b>, ім’я <b>постер</b>.</span></label></li>
+    </ul>
+    <h3>Самоперевірка завдання 1 (1 пункт = 1 бал)</h3>
+    <div class="crit"><ul class="steps" data-crit="z1">
+      <li><label><input type="checkbox"><span>Дизайн 1080 × 1080 px, тло має темний колір.</span></label></li>
+      <li><label><input type="checkbox"><span>Є три рівні тексту: заголовок, підзаголовок, дрібний; розміри явно різні.</span></label></li>
+      <li><label><input type="checkbox"><span>Використано не більше двох шрифтів, текст добре контрастує з тлом і вирівняний по центру.</span></label></li>
+      <li><label><input type="checkbox"><span>До заголовка застосовано ефект, файл PNG завантажено.</span></label></li>
+    </ul></div>
+  </section>
+
+  <!-- TASK 2 -->
+  <section id="z2">
+    <div class="shead"><span class="snum">05</span><h2>Завдання 2. Новорічна листівка <span class="pts">5 балів</span></h2></div>
+    <p class="lede">Зроби листівку на основі свого малюнка «Зимовий пейзаж» з практичної роботи № 4. Додай заголовок із вигином, побажання на стрічці та підпис.</p>
+    <div class="sample">
+      <svg viewBox="0 0 480 320" role="img" aria-label="Зразок: зимовий пейзаж із вигнутим написом «З Новим роком!», стрічкою з побажанням і підписом">
+        <rect width="480" height="320" fill="#BFE3FF"/><rect y="220" width="480" height="100" fill="#F4F8FB"/>
+        <rect x="60" y="150" width="130" height="100" fill="#E8D7B5" stroke="#7A5A2B" stroke-width="2"/><polygon points="46,152 125,88 204,152" fill="#C0392B"/><rect x="108" y="196" width="30" height="54" fill="#7A4B25"/>
+        <polygon points="304,150 340,200 268,200" fill="#2E7D4F"/><polygon points="304,176 348,226 260,226" fill="#2A7048"/><polygon points="304,204 356,256 252,256" fill="#256340"/>
+        <circle cx="410" cy="250" r="34" fill="#fff" stroke="#9AA6B8" stroke-width="2"/><circle cx="410" cy="200" r="25" fill="#fff" stroke="#9AA6B8" stroke-width="2"/>
+        <defs><path id="cvS" d="M60 80 Q240 10 420 80"/></defs>
+        <text font-family="Unbounded,sans-serif" font-weight="900" font-size="34" fill="#fff" stroke="#173B73" stroke-width="5" paint-order="stroke"><textPath href="#cvS" startOffset="50%" text-anchor="middle">З Новим роком!</textPath></text>
+        <rect x="80" y="262" width="320" height="34" rx="17" fill="#C0392B" stroke="#fff" stroke-width="3"/>
+        <text x="240" y="285" text-anchor="middle" font-family="Onest,sans-serif" font-weight="700" font-size="16" fill="#fff">Щастя, здоров’я та сніжних радощів!</text>
+        <text x="440" y="118" text-anchor="end" font-family="Caveat,cursive" font-weight="700" font-size="26" fill="#173B73">Твій 6 клас</text>
+      </svg>
+      <div>
+        <p>Зразок. Текст і кольори можуть бути іншими.</p>
+        <div class="progress"><span id="prog-z2">Виконано 0 з 13 кроків</span><div class="bar"><i id="bar-z2"></i></div></div>
+      </div>
+    </div>
+
+    <p class="group">А. Основа</p>
+    <ul class="steps">
+      <li><label><input type="checkbox" data-step="z2"><span>Створи дизайн <b>1200 × 800 px</b> (<b>Create a design → Custom size</b>).</span></label></li>
+      <li><label><input type="checkbox" data-step="z2"><span>Відкрий <b>Uploads → Upload files</b> і завантаж свій <b>Пр4_Прізвище.png</b>. Додай його на сторінку й розтягни на весь дизайн. Якщо файлу немає, задай тло кольором або градієнтом.</span></label></li>
+    </ul>
+    <p class="group">Б. Заголовок</p>
+    <ul class="steps">
+      <li><label><input type="checkbox" data-step="z2"><span>Додай заголовок <b>«З Новим роком!»</b> (<kbd>T</kbd>), виразним шрифтом, білим кольором, розмір приблизно 100.</span></label></li>
+      <li><label><input type="checkbox" data-step="z2"><span>Виділи заголовок → <b>Effects → Curve</b> і зігни напис дугою над будинком. Подивись, щоб він не закривав важливі частини малюнка.</span></label></li>
+      <li><label><input type="checkbox" data-step="z2"><span>Щоб білий напис не губився на світлому небі, додай ефект із групи Style: <b>Outline</b> або <b>Drop</b>. Контур зроби темно-синім.</span></label></li>
+    </ul>
+    <p class="group">В. Стрічка з побажанням</p>
+    <ul class="steps">
+      <li><label><input type="checkbox" data-step="z2"><span>Додай з <b>Elements → Shapes</b> прямокутник із сильно заокругленими кутами (<b>Corners</b>) і постав його внизу. Колір — темно-червоний або зелений.</span></label></li>
+      <li><label><input type="checkbox" data-step="z2"><span>Двічі клацни на стрічці й впиши побажання. Задай білий колір і розмір так, щоб текст вмістився; вирівняй по центру.</span></label></li>
+    </ul>
+    <p class="group">Г. Підпис</p>
+    <ul class="steps">
+      <li><label><input type="checkbox" data-step="z2"><span>Додай текст «Твій клас» (або своє ім’я) <b>рукописним шрифтом</b> іншого стилю, ніж заголовок. Постав у вільне місце неба.</span></label></li>
+    </ul>
+    <p class="group">Д. Перевірка</p>
+    <ul class="steps">
+      <li><label><input type="checkbox" data-step="z2"><span>Рахуй шрифти: у листівці не більше двох різних (заголовок і підпис можуть бути одним, побажання — іншим).</span></label></li>
+      <li><label><input type="checkbox" data-step="z2"><span>Перевір контраст кожного напису, поля від краю й те, що текст не закриває будинок, ялинку й сніговика.</span></label></li>
+      <li><label><input type="checkbox" data-step="z2"><span>Відкрий <b>Position → Layers</b> і переконайся, що весь текст лежить над зображенням.</span></label></li>
+      <li><label><input type="checkbox" data-step="z2"><span>Згрупуй стрічку з побажанням (<kbd>Shift</kbd> + клацання, <kbd>Ctrl</kbd> + <kbd>G</kbd>), щоб її легко було пересунути.</span></label></li>
+    </ul>
+    <p class="group">Е. Збереження</p>
+    <ul class="steps">
+      <li><label><input type="checkbox" data-step="z2"><span><b>Share → Download</b>, тип <b>PNG</b>, ім’я <b>листівка</b>.</span></label></li>
+    </ul>
+
+    <details class="hint"><summary>Щось не виходить?</summary><div>
+      <p><b>Curve не гнеться.</b> Спершу виділи заголовок, потім відкрий Effects: повзунок кривизни з’являється в панелі ефектів.</p>
+      <p><b>Текст «потонув» у картинці.</b> Зроби його темнішим або світлішим за тло, додай Outline чи Drop або підклади під нього напівпрозору фігуру.</p>
+      <p><b>Текст не вміщується у стрічці.</b> Зменш розмір шрифту або розтягни стрічку білими кружечками на кутах.</p>
+      <p><b>Немає файлу з практичної № 4.</b> Задай кольоровий фон і додай із Elements кілька фігур замість малюнка.</p>
+    </div></details>
+
+    <h3>Самоперевірка завдання 2 (1 пункт = 1 бал)</h3>
+    <div class="crit"><ul class="steps" data-crit="z2">
+      <li><label><input type="checkbox"><span>Малюнок «Зимовий пейзаж» (або власне тло) розтягнуто на весь дизайн 1200 × 800 px.</span></label></li>
+      <li><label><input type="checkbox"><span>Заголовок вигнуто ефектом Curve й він не закриває важливі частини малюнка.</span></label></li>
+      <li><label><input type="checkbox"><span>До заголовка додано ефект Outline або Drop, і текст добре читається на тлі.</span></label></li>
+      <li><label><input type="checkbox"><span>Побажання вписано у фігуру-стрічку, є підпис рукописним шрифтом, шрифтів не більше двох.</span></label></li>
+      <li><label><input type="checkbox"><span>Текст лежить над зображенням, має поля від краю, стрічку згруповано, файл PNG завантажено.</span></label></li>
+    </ul></div>
+
+    <h3>Для тих, хто впорався раніше</h3>
+    <ol class="bonus">
+      <li>Зроби «об’ємний» заголовок вручну: скопіюй напис двічі, перефарбуй копії у темніші відтінки й зсунь трохи вниз і вправо за основний текст, як у 3D-лабораторії.</li>
+      <li>Спробуй ефект <b>Neon</b> на темному тлі й <b>Glitch</b> на світлому. Де кожен з них виглядає краще?</li>
+      <li>Зроби другий варіант листівки іншою мовою привітання, замінивши лише текст.</li>
+    </ol>
+  </section>
+
+  <!-- SUMMARY -->
+  <section id="sum">
+    <div class="shead"><span class="snum">06</span><h2>Підсумок</h2></div>
+    <div class="sum" aria-live="polite">
+      <h3 id="sumName">Мій підсумок</h3>
+      <dl>
+        <dt>Лабораторія контрасту</dt><dd id="s-ctr">0 з 1</dd>
+        <dt>Знайди 5 помилок</dt><dd id="s-err">0 з 2</dd>
+        <dt>Завдання 1. Постер-цитата</dt><dd id="s-z1">0 з 4</dd>
+        <dt>Завдання 2. Новорічна листівка</dt><dd id="s-z2">0 з 5</dd>
+        <dt>Разом</dt><dd class="total" id="s-tot">0 з 12</dd>
+      </dl>
+      <p class="small">Покажи вчителю файли постер.png і листівка.png разом із цим підсумком. Остаточну оцінку виставляє вчитель.</p>
+      <p style="margin:12px 0 0"><button type="button" class="btn" id="clearBottom" style="background:#fff">Очистити</button></p>
+    </div>
+  </section>
+
+  <footer>Тема 4. Графічні зображення, урок 24. Дії в Canva описано за довідкою Canva (форматування тексту, ефекти).</footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var store = {
+    get: function(k){ try { return window.localStorage.getItem(k); } catch(e){ return null; } },
+    set: function(k,v){ try { window.localStorage.setItem(k,v); } catch(e){} }
+  };
+  var $ = function(s,r){ return (r||document).querySelector(s); };
+  var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var resets = [];
+
+  /* name */
+  var nameInput = $("#name");
+  nameInput.value = store.get("u24_name") || "";
+  function renderName(){ var v = nameInput.value.trim(); $("#sumName").textContent = v ? "Підсумок: " + v : "Мій підсумок"; }
+  nameInput.addEventListener("input", function(){ store.set("u24_name", nameInput.value); renderName(); });
+  renderName();
+
+  /* ---------- 3D builder ---------- */
+  function build3D(host, word, depth, front, side, fs, w, h){
+    host.innerHTML = ""; host.style.width = w + "px"; host.style.height = h + "px";
+    var n = Math.max(1, Math.round(depth/2));
+    for(var i=0;i<=n;i++){
+      var d = document.createElement("div"); d.className = "l3";
+      d.style.fontSize = fs + "px"; d.textContent = word;
+      d.style.transform = "translateZ(" + (-depth/2 + i*(depth/n)) + "px)";
+      d.style.color = (i === n) ? front : side; host.appendChild(d);
+    }
+  }
+  function heroBuild(){
+    var h = $("#heroObj"), vw = Math.min(window.innerWidth - 40, 640);
+    var fs = Math.max(48, Math.min(120, vw/4.6));
+    build3D(h, "ТЕКСТ", 36, "#FFE600", "#FF3D81", fs, vw, Math.round(fs*1.2));
+  }
+  heroBuild(); window.addEventListener("resize", heroBuild);
+
+  /* ---------- 3D demo ---------- */
+  var COL = [["Жовтий","#FFE600"],["Рожевий","#FF3D81"],["Блакитний","#19D3F3"],["Синій","#2B3DFF"],["Зелений","#2BD66F"],["Білий","#FFFFFF"],["Чорний","#111111"]];
+  function chipsFrom(host, items, selIdx, onPick, asSwatch){
+    host.innerHTML = "";
+    items.forEach(function(it,i){
+      var b = document.createElement("button"); b.type = "button";
+      if(asSwatch){ b.className = "sw"; b.style.background = it[1]; b.setAttribute("aria-label", it[0]); }
+      else { b.className = "chip"; b.textContent = it[0]; }
+      b.setAttribute("aria-pressed", i === selIdx ? "true" : "false");
+      b.addEventListener("click", function(){
+        $$("button",host).forEach(function(x){ x.setAttribute("aria-pressed","false"); }); b.setAttribute("aria-pressed","true"); onPick(i);
+      });
+      host.appendChild(b);
+    });
+  }
+  var s3 = {f:0, s:1, rx:-12, ry:-28, drag:false, lx:0, ly:0};
+  function render3(){
+    var word = $("#w3").value || "ТЕКСТ", depth = +$("#d3").value;
+    $("#od3").textContent = depth;
+    var fs = Math.max(34, Math.min(80, 520/Math.max(word.length,3)));
+    build3D($("#obj3"), word, depth, COL[s3.f][1], COL[s3.s][1], fs, Math.round(fs*word.length*0.95)+20, Math.round(fs*1.3));
+    $("#obj3").style.transform = "rotateX(" + s3.rx + "deg) rotateY(" + s3.ry + "deg)";
+  }
+  chipsFrom($("#c3f"), COL, 0, function(i){ s3.f = i; render3(); }, true);
+  chipsFrom($("#c3s"), COL, 1, function(i){ s3.s = i; render3(); }, true);
+  $("#w3").addEventListener("input", render3); $("#d3").addEventListener("input", render3);
+  var st3 = $("#stage3");
+  st3.addEventListener("pointerdown", function(e){ s3.drag = true; s3.lx = e.clientX; s3.ly = e.clientY; try{ st3.setPointerCapture(e.pointerId); }catch(er){} e.preventDefault(); });
+  st3.addEventListener("pointermove", function(e){
+    if(!s3.drag) return;
+    s3.ry += (e.clientX - s3.lx)*0.6; s3.rx = Math.max(-70, Math.min(70, s3.rx - (e.clientY - s3.ly)*0.6));
+    s3.lx = e.clientX; s3.ly = e.clientY; $("#obj3").style.transform = "rotateX(" + s3.rx + "deg) rotateY(" + s3.ry + "deg)";
+  });
+  window.addEventListener("pointerup", function(){ s3.drag = false; });
+  (function loop(){
+    if($("#auto3").checked && !s3.drag){ s3.ry += 0.8; $("#obj3").style.transform = "rotateX(" + s3.rx + "deg) rotateY(" + s3.ry + "deg)"; }
+    requestAnimationFrame(loop);
+  })();
+  render3();
+  resets.push(function(){
+    $("#w3").value = "ТЕКСТ"; $("#d3").value = 30; s3.f = 0; s3.s = 1; s3.rx = -12; s3.ry = -28; $("#auto3").checked = false;
+    chipsFrom($("#c3f"), COL, 0, function(i){ s3.f = i; render3(); }, true);
+    chipsFrom($("#c3s"), COL, 1, function(i){ s3.s = i; render3(); }, true);
+    render3();
+  });
+
+  /* ---------- lab ---------- */
+  var FONTS = {sans:'"Onest",sans-serif', serif:'"Playfair Display",serif', display:'"Unbounded",sans-serif', cond:'"Oswald",sans-serif', hand:'"Caveat",cursive', script:'"Pacifico",cursive'};
+  var FX = [["Без ефекту","none","—"],["Drop","drop","Effects → Drop (тінь)"],["Glow","glow","Effects → Glow (світіння)"],["Echo","echo","Effects → Echo (дві копії позаду)"],["Outline","outline","Effects → Outline (контур)"],["Background","bgfx","Effects → Background (підкладка)"],["Hollow","hollow","Effects → Hollow (порожній, лише контур)"],["Neon","neon","Effects → Neon"],["Glitch","glitch","Effects → Glitch"],["Curve","curve","Effects → Curve (вигин)"]];
+  var TCOL = [["Білий","#FFFFFF"],["Чорний","#111111"],["Жовтий","#FFE600"],["Рожевий","#FF3D81"],["Синій","#2B3DFF"]];
+  var ECOL = [["Чорний","#111111"],["Рожевий","#FF3D81"],["Блакитний","#19D3F3"],["Жовтий","#FFE600"],["Синій","#2B3DFF"]];
+  var BGS = [["Небо","bgSky"],["Пейзаж","bgWinter"],["Строкате","bgBusy"]];
+  var lab = {fx:1, tc:0, ec:0, bg:0};
+  function hexA(hex,a){ var n = parseInt(hex.slice(1),16); return "rgba(" + (n>>16&255) + "," + (n>>8&255) + "," + (n&255) + "," + a + ")"; }
+  function renderLab(){
+    var txt = $("#labTxt"), cvEl = $("#labCv"), word = $("#labInput").value || " ";
+    var fam = FONTS[$("#labFont").value], size = +$("#labSize").value, sp = +$("#labSp").value, curve = +$("#labCurve").value;
+    $("#oSize").textContent = size; $("#oSp").textContent = sp; $("#oCurve").textContent = curve;
+    var tc = TCOL[lab.tc][1], ec = ECOL[lab.ec][1], fx = FX[lab.fx][1];
+    $("#labBg").innerHTML = '<use href="#' + BGS[lab.bg][1] + '"/>';
+    $("#labName").textContent = "У Canva: " + (FX[lab.fx][2] === "—" ? "ефект не застосовано" : FX[lab.fx][2]) + ". Spacing: літери " + sp + ".";
+    $("#labCurve").disabled = fx !== "curve";
+    txt.style.display = fx === "curve" ? "none" : ""; cvEl.style.display = fx === "curve" ? "block" : "none";
+    if(fx === "curve"){
+      var bend = curve*1.6, ft = FONTS[$("#labFont").value].replace(/"/g,"'");
+      cvEl.innerHTML = '<defs><path id="labPath" d="M 40,190 Q 300,' + (190 - bend) + ' 560,190"/></defs><text font-family="' + ft + '" font-size="' + size + '" font-weight="700" fill="' + tc + '" stroke="' + ec + '" stroke-width="' + Math.round(size/14) + '" paint-order="stroke" letter-spacing="' + sp + '"><textPath href="#labPath" startOffset="50%" text-anchor="middle"></textPath></text>';
+      cvEl.querySelector("textPath").textContent = word;
+      return;
+    }
+    txt.textContent = word;
+    var s = txt.style; s.fontFamily = fam; s.fontSize = size + "px"; s.letterSpacing = sp + "px"; s.fontWeight = $("#labFont").value === "sans" || $("#labFont").value === "serif" || $("#labFont").value === "cond" || $("#labFont").value === "hand" ? "700" : "900";
+    s.color = tc; s.textShadow = "none"; s.webkitTextStroke = "0"; s.background = "none"; s.padding = "0 12px"; s.borderRadius = "0"; s.paintOrder = "normal";
+    if(fx === "drop") s.textShadow = "0 6px 8px rgba(0,0,0,.55)";
+    else if(fx === "glow") s.textShadow = "0 0 10px " + ec + ", 0 0 24px " + ec + ", 0 0 40px " + ec;
+    else if(fx === "echo") s.textShadow = "6px 6px 0 " + hexA(ec,.6) + ", 12px 12px 0 " + hexA(ec,.3);
+    else if(fx === "outline"){ s.webkitTextStroke = Math.max(2,Math.round(size/16)) + "px " + ec; s.paintOrder = "stroke fill"; }
+    else if(fx === "bgfx"){ s.background = ec; s.borderRadius = "10px"; s.padding = "4px 16px"; }
+    else if(fx === "hollow"){ s.color = "transparent"; s.webkitTextStroke = Math.max(2,Math.round(size/22)) + "px " + tc; }
+    else if(fx === "neon"){ s.color = "#fff"; s.textShadow = "0 0 6px #fff, 0 0 14px " + ec + ", 0 0 28px " + ec + ", 0 0 48px " + ec; }
+    else if(fx === "glitch") s.textShadow = "-4px 0 #00F0FF, 4px 0 #FF2E93";
+  }
+  chipsFrom($("#labFx"), FX.map(function(f){ return [f[0]]; }), 1, function(i){ lab.fx = i; renderLab(); }, false);
+  chipsFrom($("#labTc"), TCOL, 0, function(i){ lab.tc = i; renderLab(); }, true);
+  chipsFrom($("#labEc"), ECOL, 0, function(i){ lab.ec = i; renderLab(); }, true);
+  chipsFrom($("#labBgc"), BGS.map(function(b){ return [b[0]]; }), 0, function(i){ lab.bg = i; renderLab(); }, false);
+  ["labInput","labFont","labSize","labSp","labCurve"].forEach(function(id){ $("#"+id).addEventListener("input", renderLab); $("#"+id).addEventListener("change", renderLab); });
+  renderLab();
+  resets.push(function(){
+    lab = {fx:1, tc:0, ec:0, bg:0};
+    $("#labInput").value = "Новий рік"; $("#labFont").value = "display"; $("#labSize").value = 58; $("#labSp").value = 0; $("#labCurve").value = 60;
+    chipsFrom($("#labFx"), FX.map(function(f){ return [f[0]]; }), 1, function(i){ lab.fx = i; renderLab(); }, false);
+    chipsFrom($("#labTc"), TCOL, 0, function(i){ lab.tc = i; renderLab(); }, true);
+    chipsFrom($("#labEc"), ECOL, 0, function(i){ lab.ec = i; renderLab(); }, true);
+    chipsFrom($("#labBgc"), BGS.map(function(b){ return [b[0]]; }), 0, function(i){ lab.bg = i; renderLab(); }, false);
+    renderLab();
+  });
+
+  /* ---------- contrast ---------- */
+  var CC = [["Білий","#FFFFFF"],["Чорний","#111111"],["Жовтий","#FFE600"],["Рожевий","#FF3D81"],["Синій","#2B3DFF"],["Зелений","#0A7A3E"],["Сірий","#8A8A8A"],["Блакитний","#19D3F3"]];
+  var ct = {t:2, b:2, earned:false};
+  function lum(hex){
+    var n = parseInt(hex.slice(1),16), c = [n>>16&255, n>>8&255, n&255].map(function(v){ v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); });
+    return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+  }
+  function ratio(a,b){ var l1 = lum(a), l2 = lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); }
+  function fmt1(n){ return (Math.round(n*10)/10).toFixed(1).replace(".",","); }
+  function renderCtr(){
+    var tcol = CC[ct.t][1], bcol = CC[ct.b][1], r = ratio(tcol,bcol);
+    var out = $("#ctrOut"); out.style.background = bcol; out.style.color = tcol;
+    $("#ctrRatio").textContent = fmt1(r) + " : 1";
+    var v = $("#ctrVerdict");
+    if(r >= 7){ v.className = "verdict good"; v.textContent = "Відмінно"; }
+    else if(r >= 4.5){ v.className = "verdict good"; v.textContent = "Добре читається"; }
+    else if(r >= 3){ v.className = "verdict mid"; v.textContent = "Слабко: лише для великих заголовків"; }
+    else { v.className = "verdict bad"; v.textContent = "Погано: текст не читається"; }
+  }
+  chipsFrom($("#ctrTc"), CC, 2, function(i){ ct.t = i; renderCtr(); }, true);
+  chipsFrom($("#ctrBg"), CC, 2, function(i){ ct.b = i; renderCtr(); }, true);
+  renderCtr();
+  var pts = {ctr:0, err:0, z1:0, z2:0};
+  $("#ctrCheck").addEventListener("click", function(){
+    if(ct.earned) return;
+    var r = ratio(CC[ct.t][1], CC[ct.b][1]), msg = $("#ctrMsg");
+    if(ct.b !== 2){ msg.style.color = "var(--bad)"; msg.textContent = "Спершу обери жовте тло."; return; }
+    if(r >= 4.5){ ct.earned = true; pts.ctr = 1; msg.style.color = "var(--ok)"; msg.textContent = "Зараховано: контраст " + fmt1(r) + " : 1."; $("#ctrCheck").disabled = true; update(); }
+    else { msg.style.color = "var(--bad)"; msg.textContent = "Контраст " + fmt1(r) + " : 1, потрібно не менше 4,5. Спробуй інший колір."; }
+  });
+  resets.push(function(){
+    ct = {t:2, b:2, earned:false}; pts.ctr = 0;
+    chipsFrom($("#ctrTc"), CC, 2, function(i){ ct.t = i; renderCtr(); }, true);
+    chipsFrom($("#ctrBg"), CC, 2, function(i){ ct.b = i; renderCtr(); }, true);
+    renderCtr(); $("#ctrCheck").disabled = false; $("#ctrMsg").textContent = "";
+  });
+
+  /* ---------- find errors ---------- */
+  var ERR = {
+    1:["Поганий контраст","Світло-жовтий заголовок на світлому тлі майже не видно. Заголовок має сильно відрізнятися від тла."],
+    2:["Забагато шрифтів","У трьох рядках використано три різні шрифти. Достатньо двох: один для заголовка, інший для решти."],
+    3:["Дрібний напис","Текст такого розміру неможливо прочитати. Навіть найдрібніший текст має лишатися читабельним."],
+    4:["Текст на строкатому тлі","Білий напис губиться серед кольорових кіл. Потрібна підкладка, тінь або однотонна ділянка."],
+    5:["Немає полів","Напис притиснуто до краю плаката. Залишай поля й тримай єдине вирівнювання."]
+  };
+  var found = {};
+  function renderErr(){
+    var n = Object.keys(found).length;
+    $("#errCount").textContent = "Знайдено " + n + " з 5";
+    var list = $("#errList"); list.innerHTML = "";
+    Object.keys(found).forEach(function(k){
+      var li = document.createElement("li"); var b = document.createElement("b"); b.textContent = ERR[k][0] + ". ";
+      li.appendChild(b); li.appendChild(document.createTextNode(ERR[k][1])); list.appendChild(li);
+    });
+    pts.err = n === 5 ? 2 : (n >= 3 ? 1 : 0);
+    $("#errMsg").textContent = n === 5 ? "Усі помилки знайдено!" : "";
+    update();
+  }
+  function hit(el){
+    var k = el.getAttribute("data-f"); if(found[k]) return;
+    found[k] = true; el.classList.add("found"); renderErr();
+  }
+  $$(".poster .hot").forEach(function(el){
+    el.addEventListener("click", function(){ hit(el); });
+    el.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); hit(el); } });
+  });
+  resets.push(function(){ found = {}; $$(".poster .hot").forEach(function(el){ el.classList.remove("found"); }); renderErr(); });
+
+  /* ---------- tasks ---------- */
+  ["z1","z2"].forEach(function(id){
+    var steps = $$('[data-step="'+id+'"]');
+    function prog(){
+      var d = steps.filter(function(x){ return x.checked; }).length;
+      $("#prog-"+id).textContent = "Виконано " + d + " з " + steps.length + " кроків"; $("#bar-"+id).style.width = (100*d/steps.length) + "%";
+    }
+    steps.forEach(function(c){ c.addEventListener("change", prog); });
+    var cr = $$('[data-crit="'+id+'"] input');
+    cr.forEach(function(c){ c.addEventListener("change", function(){ pts[id] = cr.filter(function(x){ return x.checked; }).length; update(); }); });
+    prog();
+    resets.push(function(){ steps.forEach(function(c){ c.checked = false; }); cr.forEach(function(c){ c.checked = false; }); pts[id] = 0; prog(); });
+  });
+
+  function update(){
+    $("#s-ctr").textContent = pts.ctr + " з 1";
+    $("#s-err").textContent = pts.err + " з 2";
+    $("#s-z1").textContent = pts.z1 + " з 4";
+    $("#s-z2").textContent = pts.z2 + " з 5";
+    $("#s-tot").textContent = (pts.ctr + pts.err + pts.z1 + pts.z2) + " з 12";
+  }
+  update();
+
+  /* ---------- clear (two presses) ---------- */
+  var timer = null;
+  function clearAll(){ resets.forEach(function(fn){ fn(); }); update(); window.scrollTo(0,0); }
+  var cbtns = [$("#clearTop"), $("#clearBottom")];
+  cbtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if(!btn.getAttribute("data-ask")){
+        cbtns.forEach(function(b){ b.setAttribute("data-ask","1"); b.textContent = "Точно очистити? Натисни ще раз"; });
+        timer = setTimeout(function(){ cbtns.forEach(function(b){ b.removeAttribute("data-ask"); b.textContent = "Очистити"; }); }, 4000);
+      } else {
+        clearTimeout(timer);
+        cbtns.forEach(function(b){ b.removeAttribute("data-ask"); b.textContent = "Очистити"; });
+        clearAll();
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
